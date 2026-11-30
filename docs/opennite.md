@@ -36,3 +36,23 @@ Use Fortnite 1.9 for the baseline. Verify that 199 bots persist after
 reopening settings, then measure warmup time and count participants that
 actually enter the match. Compare rapid spawning with the original warmup
 behaviour. The release target is one human and 199 functioning bots.
+
+### Solo bot settings patch
+
+Apply the backend patch from the OpenNite root after initialising the submodules.
+
+```powershell
+git -C upstream/Core-Backend apply ../../patches/core-backend-solo-population.patch
+```
+
+With this backend selected in the launcher, Core Admin accepts a Solo-specific
+request of 199 bots in **Matchmaking → Player bots**. Enable **Force player AIs**
+and leave Solo's **Fill** option off so the backend sends that exact request.
+The patch raises only the explicit Solo setting. It leaves the gameserver's
+100-player limit in place.
+
+CoreV2's team allocator and alive-player accounting still assume 100 teams.
+The scope that adds bots into the engine's alive-player counts directly indexes
+a reflected field as a 100-entry array. A larger Solo match needs a verified
+strategy for team IDs and elimination accounting outside that array. Do not
+extend the array loop without checking the actual engine storage on 1.9.
