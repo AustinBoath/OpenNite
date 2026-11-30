@@ -8,7 +8,7 @@ public sealed class LauncherPaths
     }
 
     public static LauncherPaths Default { get; } =
-        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Core-Launcher"));
+        new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenNite"));
 
     public string Root { get; }
 

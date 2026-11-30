@@ -1,0 +1,68 @@
+name: OpenNite Windows preview
+
+on:
+  push:
+    branches: [opennite/foundation]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: microsoft/setup-msbuild@v2
+      - name: Apply patches and test backend
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          git -C upstream/Core-Backend apply ../../patches/core-backend-duos-population.patch
+          git -C upstream/CoreV2 apply ../../patches/corev2-duos-population.patch
+          Push-Location upstream/Core-Backend
+          npm ci
+          node --test tests/bot-modes.test.js
+          Pop-Location
+      - name: Build the launcher and gameserver
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet test --solution Core-Launcher.slnx -c Release
+          dotnet publish src/Core.Launcher -c Release -o artifacts/windows
+          msbuild upstream/CoreV2/Core.sln /m /nologo /p:Configuration=Release /p:Platform=x64
+      - name: Package Windows preview
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $backend = 'artifacts/windows/backend'
+          $core = 'artifacts/windows/core'
+          New-Item -ItemType Directory -Path $backend, $core
+          Copy-Item upstream/Core-Backend/src, upstream/Core-Backend/gamedata, upstream/Core-Backend/node_modules, upstream/Core-Backend/package.json, upstream/Core-Backend/LICENSE $backend -Recurse
+          $node = (Get-Command node.exe).Source
+          Copy-Item $node $backend
+          Copy-Item (Join-Path (Split-Path $node) LICENSE) "$backend/Node-LICENSE"
+          foreach ($dll in 'Core.dll', 'CoreClient.dll', 'CoreRedirect.dll') {
+            Copy-Item "upstream/CoreV2/x64/Release/$dll" $core
+          }
+          Copy-Item upstream/CoreV2/LICENSE $core
+          Copy-Item LICENSE artifacts/windows
+          Compress-Archive -Path artifacts/windows/* -DestinationPath artifacts/OpenNite-Windows-x64.zip
+      - name: Publish preview release
+        if: github.ref == 'refs/heads/opennite/foundation'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tag = "windows-preview-${{ github.run_number }}"
+          $notes = "Extract the ZIP and run OpenNite.exe. Select your existing Fortnite 1.9 installation. The experimental 200-participant Duos mode needs a live gameplay test."
+          gh release create $tag artifacts/OpenNite-Windows-x64.zip --target ${{ github.sha }} --prerelease --title "OpenNite Windows preview ${{ github.run_number }}" --notes $notes

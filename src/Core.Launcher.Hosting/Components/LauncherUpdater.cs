@@ -9,8 +9,8 @@ namespace Core.Launcher.Hosting.Components;
 /// </summary>
 public sealed class LauncherUpdater
 {
-    public const string Repository = "PongooDev/Core-Launcher";
-    public const string AssetName = "CoreLauncher.exe";
+    public const string Repository = "AustinBoath/OpenNite";
+    public const string AssetName = "OpenNite.exe";
 
     private readonly GitHubClient _github;
     private readonly Action<string> _log;

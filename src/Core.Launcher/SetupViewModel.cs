@@ -37,6 +37,21 @@ public sealed partial class SetupViewModel : ObservableObject
         BackendFolder = settings.Backend.Folder;
         UseLocalDlls = settings.Dlls.Source == DllSource.Local;
         DllFolder = settings.Dlls.LocalFolder;
+
+        var bundledBackend = Path.Combine(AppContext.BaseDirectory, "backend");
+        var bundledDlls = Path.Combine(AppContext.BaseDirectory, "core");
+        if (!UseFriendBackend && BackendFolder.Length == 0 &&
+            File.Exists(Path.Combine(bundledBackend, "src", "main.js")) &&
+            File.Exists(Path.Combine(bundledBackend, "node.exe")))
+        {
+            BackendFolder = bundledBackend;
+            UseLocalBackend = true;
+        }
+        if (DllFolder.Length == 0 && File.Exists(Path.Combine(bundledDlls, "Core.dll")))
+        {
+            DllFolder = bundledDlls;
+            UseLocalDlls = true;
+        }
     }
 
     public ObservableCollection<SetupStepViewModel> Steps { get; } = [];
@@ -291,6 +306,14 @@ public sealed partial class SetupViewModel : ObservableObject
             settings.Backend.UseRemote = false;
             settings.Backend.Source = UseLocalBackend ? BackendSource.Folder : BackendSource.Managed;
             settings.Backend.Folder = UseLocalBackend ? BackendFolder.Trim() : settings.Backend.Folder;
+            var bundledNode = Path.Combine(settings.Backend.Folder, "node.exe");
+            if (UseLocalBackend && Path.GetFullPath(settings.Backend.Folder).Equals(
+                Path.Combine(AppContext.BaseDirectory, "backend"), StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(bundledNode))
+            {
+                settings.Backend.Node = bundledNode;
+                settings.Backend.DataFolder = _host.Paths.BackendData;
+            }
         }
 
         settings.Dlls.Source = UseLocalDlls ? DllSource.Local : DllSource.Release;
