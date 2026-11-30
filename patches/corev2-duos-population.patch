@@ -1,0 +1,61 @@
+diff --git a/FortniteGame/Source/FortniteGame/Private/Athena/AI/CoreAthenaBotManager.cpp b/FortniteGame/Source/FortniteGame/Private/Athena/AI/CoreAthenaBotManager.cpp
+index f037eb7..068446a 100644
+--- a/FortniteGame/Source/FortniteGame/Private/Athena/AI/CoreAthenaBotManager.cpp
++++ b/FortniteGame/Source/FortniteGame/Private/Athena/AI/CoreAthenaBotManager.cpp
+@@ -1628,8 +1628,18 @@ void FCoreAthenaBotManager::ReadPlaylistTeams()
+     }
+ }
+ 
++bool FCoreAthenaBotManager::UsesExtendedDuos() const
++{
++    return Settings.Count > 100 && PlaylistTeams == 100 && PlaylistTeamSize == 2;
++}
++
+ int32_t FCoreAthenaBotManager::MatchCapacity() const
+ {
++    // Use the existing 100 team slots so engine team bookkeeping stays within bounds.
++    if (UsesExtendedDuos())
++    {
++        return PlaylistTeams * PlaylistTeamSize;
++    }
+     // The playlist's most players, not its team slots: the beacon's NumTeams x NumPlayersPerTeam is 100 x 2 in duos and
+     // 100 x 4 in squads (GetMaxTeamInfoForPlaylist), while every Battle Royale playlist of these seasons takes 100
+     // players (FortPlaylistAthena MaxPlayers: solo, duos, squads and 50v50). Duos and squads with bots went past 100.
+@@ -1661,6 +1671,12 @@ int32_t FCoreAthenaBotManager::WantedBotCount(int32_t PlayerTeamBots) const
+     }
+     const int32_t Capacity = MatchCapacity();
+     int32_t Room = Capacity > 0 ? Capacity - Athena->GetNumConnectedPlayers() - PlayerTeamBots : Settings.Count;
++    if (UsesExtendedDuos())
++    {
++        const int32_t OpponentSlots = (PlaylistTeams - static_cast<int32_t>(HumanTeams().size())) * PlaylistTeamSize;
++        const int32_t RequestedOpponents = Settings.Count - PlayerTeamBots;
++        return std::max(0, std::min({ RequestedOpponents, Room, OpponentSlots }));
++    }
+     const int32_t TeamSize = GetTeamSize();
+     if (HasSquadsInTeams())
+     {
+diff --git a/FortniteGame/Source/FortniteGame/Private/Athena/FortGameModeAthena.cpp b/FortniteGame/Source/FortniteGame/Private/Athena/FortGameModeAthena.cpp
+index f129bb0..82afa46 100644
+--- a/FortniteGame/Source/FortniteGame/Private/Athena/FortGameModeAthena.cpp
++++ b/FortniteGame/Source/FortniteGame/Private/Athena/FortGameModeAthena.cpp
+@@ -1479,7 +1479,7 @@ namespace
+         }
+         const size_t Close = Json.find('}', Open);
+         const std::string Bots = Json.substr(Open, Close == std::string::npos ? std::string::npos : Close - Open + 1);
+-        OutSettings.Count = std::clamp(std::atoi(BackendRequest::JsonField(Bots, "count").c_str()), 0, 100);
++        OutSettings.Count = std::clamp(std::atoi(BackendRequest::JsonField(Bots, "count").c_str()), 0, 199);
+         OutSettings.Level = std::clamp(std::atoi(BackendRequest::JsonField(Bots, "level").c_str()), 1, 10);
+         const std::string Health = BackendRequest::JsonField(Bots, "health");
+         const std::string Shield = BackendRequest::JsonField(Bots, "shield");
+diff --git a/FortniteGame/Source/FortniteGame/Public/Athena/AI/CoreAthenaBotManager.h b/FortniteGame/Source/FortniteGame/Public/Athena/AI/CoreAthenaBotManager.h
+index 8484a87..6d4d015 100644
+--- a/FortniteGame/Source/FortniteGame/Public/Athena/AI/CoreAthenaBotManager.h
++++ b/FortniteGame/Source/FortniteGame/Public/Athena/AI/CoreAthenaBotManager.h
+@@ -388,6 +388,7 @@ private:
+     // A team's win: its players other than Winner (whom StartEndGamePhase told) take place 1 and ClientNotifyTeamWon.
+     void NotifyTeamWon(uint8_t Team, AFortPlayerControllerAthena* Winner, APawn* FinisherPawn, const UFortWeaponItemDefinition* FinishingWeapon, uint8_t DeathCause);
+     void ReadPlaylistTeams();
++    bool UsesExtendedDuos() const;
+     int32_t MatchCapacity() const;
+     // One bot more, a player's team first (TeamSlots), else on a team of its own while fewer than Wanted are.
+     bool SpawnNextBot(int32_t Wanted, const std::map<uint16_t, int32_t>& TeamSlots, float Now);
