@@ -32,7 +32,7 @@ public partial class App : Application
         _single = new Mutex(true, @"Local\OpenNite", out var first);
         if (!first)
         {
-            MessageBox.Show("OpenNite is already running.", "OpenNite", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("ExtremeNite is already running.", "ExtremeNite", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
@@ -154,7 +154,7 @@ public partial class App : Application
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         _host?.Log.Write($"Unhandled: {e.Exception}");
-        MessageBox.Show(e.Exception.Message, "OpenNite", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(e.Exception.Message, "ExtremeNite", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 

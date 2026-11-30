@@ -43,7 +43,7 @@ index dcc49fd..bb45513 100644
        bots: { ...s.bots, modes: sanitizeBotModes(s.bots?.modes), modeCounts: sanitizeBotModeCounts(s.bots?.modeCounts),
          fillLobby: sanitizeBotFillLobby(s.bots?.fillLobby), noCustomMatchBots: s.bots?.noCustomMatchBots !== false },
 diff --git a/src/matchmaking/botmodes.js b/src/matchmaking/botmodes.js
-index 8fc8394..36d42c2 100644
+index 8fc8394..161995f 100644
 --- a/src/matchmaking/botmodes.js
 +++ b/src/matchmaking/botmodes.js
 @@ -27,10 +27,11 @@ export function sanitizeBotModes(input, current = null) {
@@ -69,6 +69,27 @@ index 8fc8394..36d42c2 100644
      else if (Number.isInteger(current?.[id])) counts[id] = current[id];
    }
    return counts;
+@@ -108,7 +109,7 @@ export const botsInMode = (bots, mode) => mode === null || mode === undefined ||
+ // The bots a match of the mode plays with, in the settings' shape: in a mode that is off, Force player AIs and Fill
+ // players' teams with bots are off; in one that fills its lobby, Force player AIs with the most bots a match takes; in one
+ // with a count of its own, that count.
+-// Filling the lobby asks the gameserver for 100 bots and leaves the rest to its cap (CoreV2 CoreAthenaBotManager
++// Filling the lobby asks for at least 100 bots, or the larger configured mode count, and leaves the rest to its cap (CoreV2 CoreAthenaBotManager
+ // WantedBotCount), the one place that knows the match: bots = min(asked, MatchCapacity - connected players - bots on
+ // players' teams), MatchCapacity being the playlist's MaxPlayers (100; Team Terror's 64, Food Fight's 48, Playground's 4),
+ // in whole teams of the playlist's team size and never more teams than no player is on. It re-checks it every frame until
+@@ -120,8 +121,10 @@ export const botsInMode = (bots, mode) => mode === null || mode === undefined ||
+ export function botsForMode(bots, mode) {
+   if (!bots) return null;
+   if (!botsInMode(bots, mode)) return { ...bots, forcePlayerAIs: false, fillPlayerTeams: false };
+-  if (mode !== null && mode !== undefined && bots.fillLobby?.[mode] === true) return { ...bots, forcePlayerAIs: true, count: maxModeBots };
+   const own = mode === null || mode === undefined ? undefined : bots.modeCounts?.[mode];
++  if (mode !== null && mode !== undefined && bots.fillLobby?.[mode] === true) {
++    return { ...bots, forcePlayerAIs: true, count: Number.isInteger(own) ? Math.max(maxModeBots, own) : maxModeBots };
++  }
+   return Number.isInteger(own) ? { ...bots, count: own } : bots;
+ }
+ 
 diff --git a/src/settings/store.js b/src/settings/store.js
 index b91713e..0d8be15 100644
 --- a/src/settings/store.js
@@ -101,7 +122,7 @@ index b91713e..0d8be15 100644
    };
  
 diff --git a/tests/bot-modes.test.js b/tests/bot-modes.test.js
-index c1e6782..dbf1ee6 100644
+index c1e6782..5ebfff8 100644
 --- a/tests/bot-modes.test.js
 +++ b/tests/bot-modes.test.js
 @@ -120,7 +120,7 @@ test("the warmup answer has no bots in a mode the panel has them off in, by the
@@ -137,7 +158,17 @@ index c1e6782..dbf1ee6 100644
      // A server that reports no playlist gets the shared count, as before.
      assert.equal((await ask({})).bots.count, 30);
      // A mode's count of 0 is no bots on teams of their own there.
-@@ -377,3 +379,16 @@ test("a placed 6.20 Playground match gets no bots with Playground v2 off, though
+@@ -203,6 +205,9 @@ test("the panel's lobby filling and the warmup answer: 100 bots asked for in a m
+     assert.deepEqual((await overview(backend)).bots.fillLobby, res.body.bots.fillLobby);
+     const squad = (await ask({ playlistId: 9 })).bots;
+     assert.deepEqual([squad.count, squad.teams], [100, true]);
++    await mmConfig(backend, { bots: { fillLobby: { duo: true }, modeCounts: { duo: 199 } } });
++    assert.equal((await ask({ playlistId: 10 })).bots.count, 199);
++    await mmConfig(backend, { bots: { fillLobby: { duo: false } } });
+     // Solo doesn't fill: only its team filling, which solo has no room for.
+     assert.equal((await ask({ playlistId: 2 })).bots.count, 0);
+     // Unticked, and the bot count and switches left as they were.
+@@ -377,3 +382,16 @@ test("a placed 6.20 Playground match gets no bots with Playground v2 off, though
      backend.close();
    }
  });

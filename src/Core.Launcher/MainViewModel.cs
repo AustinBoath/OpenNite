@@ -506,14 +506,14 @@ public sealed partial class MainViewModel : ObservableObject
         if (!Busy)
         {
             UpdateText = update is null ? ""
-                : _host.Updater.Executable is null ? $"OpenNite {update.Tag} is available on GitHub."
-                : $"OpenNite {update.Tag} is available.";
+                : _host.Updater.Executable is null ? $"ExtremeNite {update.Tag} is available on GitHub."
+                : $"ExtremeNite {update.Tag} is available.";
         }
 
         if (update is not null && _announcedUpdate != update.Tag)
         {
             _announcedUpdate = update.Tag;
-            Toast($"OpenNite {update.Tag} is available", "AccentBrush");
+            Toast($"ExtremeNite {update.Tag} is available", "AccentBrush");
         }
     }
 
@@ -1146,7 +1146,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         if (_host.GamesRunning &&
-            MessageBox.Show(Application.Current.MainWindow, "Updating restarts the launcher, which stops the game and the servers. Update now?", "OpenNite",
+            MessageBox.Show(Application.Current.MainWindow, "Updating restarts the launcher, which stops the game and the servers. Update now?", "ExtremeNite",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
