@@ -37,7 +37,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           dotnet test --solution Core-Launcher.slnx -c Release
-          dotnet publish src/Core.Launcher -c Release -o artifacts/windows
+          dotnet publish src/Core.Launcher -c Release -o artifacts/windows -p:Version=0.0.${{ github.run_number }}
           msbuild upstream/CoreV2/Core.sln /m /nologo /p:Configuration=Release /p:Platform=x64
       - name: Package Windows preview
         shell: pwsh
@@ -56,7 +56,8 @@ jobs:
           }
           Copy-Item upstream/CoreV2/LICENSE $core
           Copy-Item LICENSE artifacts/windows
-          Compress-Archive -Path artifacts/windows/* -DestinationPath artifacts/OpenNite-Windows-x64.zip
+          Rename-Item artifacts/windows/OpenNite.exe "OpenNite-preview-${{ github.run_number }}.exe"
+          Compress-Archive -Path artifacts/windows/* -DestinationPath "artifacts/OpenNite-Windows-x64-preview-${{ github.run_number }}.zip"
       - name: Publish preview release
         if: github.ref == 'refs/heads/opennite/foundation'
         shell: pwsh
@@ -65,5 +66,5 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $tag = "windows-preview-${{ github.run_number }}"
-          $notes = "Extract the ZIP and run OpenNite.exe. Select your existing Fortnite 1.9 installation. New profiles default to 200-player Duos and 400-player Squads. Queue with party fill enabled so bots can fill your team, too. Existing profiles keep saved settings. Live full-population gameplay is experimental."
-          gh release create $tag artifacts/OpenNite-Windows-x64.zip --target ${{ github.sha }} --prerelease --title "OpenNite Windows preview ${{ github.run_number }}" --notes $notes
+          $notes = "Extract the ZIP and run OpenNite-preview-${{ github.run_number }}.exe. Select your existing Fortnite 1.9 installation. New profiles default to 200-player Duos and 400-player Squads. Queue with party fill enabled so bots can fill your team, too. Existing profiles keep saved settings. Live full-population gameplay is experimental."
+          gh release create $tag "artifacts/OpenNite-Windows-x64-preview-${{ github.run_number }}.zip" --target ${{ github.sha }} --prerelease --title "OpenNite Windows preview ${{ github.run_number }}" --notes $notes

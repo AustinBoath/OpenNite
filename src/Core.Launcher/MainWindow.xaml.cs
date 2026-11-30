@@ -97,7 +97,7 @@ public partial class MainWindow : Window
         }
 
         if (!_asked && _model.Host.GamesRunning &&
-            MessageBox.Show(this, "Closing the launcher stops the game, the servers and the backend. Close anyway?", "Core Launcher",
+            MessageBox.Show(this, "Closing the launcher stops the game, the servers and the backend. Close anyway?", "OpenNite",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;
@@ -105,7 +105,7 @@ public partial class MainWindow : Window
 
         _stopping = true;
         IsEnabled = false;
-        Title = "Core Launcher (stopping…)";
+        Title = "OpenNite (stopping…)";
         try
         {
             await _model.Host.DisposeAsync();

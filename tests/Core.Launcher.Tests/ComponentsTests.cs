@@ -101,8 +101,8 @@ public sealed class ComponentsTests
         File.WriteAllText(executable, "old");
         var github = Github(new Routes
         {
-            ["https://api.github.com/repos/AustinBoath/OpenNite/releases/latest"] = Json(Release("v0.2.0", ("OpenNite.exe", "new"))),
-            ["https://example.test/OpenNite.exe"] = Text("new"),
+            ["https://api.github.com/repos/AustinBoath/OpenNite/releases/latest"] = Json(Release("v0.2.0", ("OpenNite-v0.2.0.exe", "new"))),
+            ["https://example.test/OpenNite-v0.2.0.exe"] = Text("new"),
         });
         var updater = new LauncherUpdater(github, new Version(0, 1, 0), executable, _ => { });
 

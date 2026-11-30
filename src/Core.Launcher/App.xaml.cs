@@ -29,10 +29,10 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += OnUnhandledException;
 
-        _single = new Mutex(true, @"Local\Core-Launcher", out var first);
+        _single = new Mutex(true, @"Local\OpenNite", out var first);
         if (!first)
         {
-            MessageBox.Show("Core Launcher is already running.", "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("OpenNite is already running.", "OpenNite", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
@@ -102,7 +102,7 @@ public partial class App : Application
         }
     }
 
-    /// <summary><c>--data &lt;folder&gt;</c> keeps settings, downloads and logs in that folder instead of %LOCALAPPDATA%\Core-Launcher.</summary>
+    /// <summary><c>--data &lt;folder&gt;</c> keeps settings, downloads and logs in that folder instead of %LOCALAPPDATA%\OpenNite.</summary>
     private string? Option(string name)
     {
         var index = Array.FindIndex(_args, arg => arg.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -154,7 +154,7 @@ public partial class App : Application
     private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         _host?.Log.Write($"Unhandled: {e.Exception}");
-        MessageBox.Show(e.Exception.Message, "Core Launcher", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(e.Exception.Message, "OpenNite", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 
