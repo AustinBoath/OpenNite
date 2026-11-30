@@ -48,6 +48,7 @@ jobs:
           New-Item -ItemType Directory -Path $backend, $core
           Copy-Item upstream/Core-Backend/src, upstream/Core-Backend/gamedata, upstream/Core-Backend/node_modules, upstream/Core-Backend/package.json, upstream/Core-Backend/LICENSE $backend -Recurse
           $node = (Get-Command node.exe).Source
+          New-Item -ItemType File -Path "$backend/opennite-defaults"
           Copy-Item $node $backend
           Copy-Item (Join-Path (Split-Path $node) LICENSE) "$backend/Node-LICENSE"
           foreach ($dll in 'Core.dll', 'CoreClient.dll', 'CoreRedirect.dll') {
@@ -64,5 +65,5 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $tag = "windows-preview-${{ github.run_number }}"
-          $notes = "Extract the ZIP and run OpenNite.exe. Select your existing Fortnite 1.9 installation. In Core Admin > Matchmaking > Player bots, turn on Force player AIs and Fill players' teams with bots, set the Duos row to 199, and leave its separate Fill switch off. Set warmup to at least 180 seconds and queue Duos with party fill enabled. The experimental 200-participant Duos mode needs a live gameplay test."
+          $notes = "Extract the ZIP and run OpenNite.exe. Select your existing Fortnite 1.9 installation. New profiles default to 200-player Duos and 400-player Squads. Queue with party fill enabled so bots can fill your team, too. Existing profiles keep saved settings. Live full-population gameplay is experimental."
           gh release create $tag artifacts/OpenNite-Windows-x64.zip --target ${{ github.sha }} --prerelease --title "OpenNite Windows preview ${{ github.run_number }}" --notes $notes

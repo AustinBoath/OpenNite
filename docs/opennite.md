@@ -23,7 +23,7 @@ The folder settings are existing Core Launcher features. A clean checkout
 still uses the inherited managed component defaults unless you select the
 local folders. This is a developer setup. It has no OpenNite installer yet.
 
-## Experimental 200-player Duos
+## Expanded Duos and Squads
 
 Apply these patches from the OpenNite root before building the components above.
 Use a clean checkout of the pinned submodules.
@@ -38,17 +38,19 @@ node --test tests/bot-modes.test.js
 Pop-Location
 ```
 
-Build the patched CoreV2 in Release x64 and select its DLL output folder in
-the launcher. Select the patched local backend folder as well. Under
-**Matchmaking → Player bots** in Core Admin, turn on **Force player AIs** and
-**Fill players' teams with bots**, leave the Duos mode's separate lobby **Fill**
-checkbox off, and set the Duos row to 199. Queue Duos with your in-game party
-fill enabled. Use at least 180 seconds of warmup for the first run.
+Build patched CoreV2 in Release x64 and select its DLL output folder in
+the launcher. Select the patched local backend folder as well. The Windows
+preview bundles both components and enables the expanded defaults for new
+profiles. Developer checkouts can enable the same defaults by creating an
+empty file named `opennite-defaults` in the backend root.
 
-The target with one human is 198 opponents and one bot teammate across the
-existing 100 teams of two. The request above 100 enables the expanded capacity
-when the server reports a 100-by-2 playlist. Solo and other modes keep their
-existing capacity rules. The backend tests cover the saved Duos setting and
-warmup payload. Check the server log at Battle Bus departure for actual bot
-count, then verify deployment, eliminations and match completion in Fortnite
-1.9 on Windows.
+The default requests are 199 bots in Duos and 399 in Squads, with bot team
+fill enabled and a 450-second warmup for the existing paced spawner. Existing
+profiles can set these values in **Core Admin → Matchmaking → Player bots**.
+Leave the separate per-mode lobby **Fill** checkbox off. Queue with in-game
+party fill enabled to use every seat on the human player's team.
+
+The server expands 100-team playlists with two or four seats per team. Both
+capacity targets fit inside the existing 100 engine team IDs. Check the
+server log at Battle Bus departure for the actual bot count and verify
+deployment, eliminations and match completion on Windows.
