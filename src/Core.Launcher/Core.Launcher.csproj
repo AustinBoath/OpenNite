@@ -2,10 +2,10 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
-    <AssemblyName>CoreLauncher</AssemblyName>
+    <AssemblyName>OpenNite</AssemblyName>
     <RootNamespace>Core.Launcher</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets\Core.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\OpenNite.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
     <SelfContained>true</SelfContained>
@@ -14,7 +14,8 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Assets\Core.ico" />
+    <Resource Include="Assets\OpenNite.ico" />
+    <Resource Include="Assets\OpenNite.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Core.Launcher.Hosting\Core.Launcher.Hosting.csproj" />

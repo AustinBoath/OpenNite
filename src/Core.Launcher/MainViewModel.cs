@@ -29,7 +29,7 @@ public enum LauncherPage
 
 public sealed partial class MainViewModel : ObservableObject
 {
-    public const string GitHubUrl = "https://github.com/PongooDev/Core-Launcher";
+    public const string GitHubUrl = "https://github.com/AustinBoath/OpenNite";
     public const string DiscordUrl = "https://discord.gg/auzEaKs7AS";
 
     private const int ActivityLines = 6;
@@ -506,14 +506,14 @@ public sealed partial class MainViewModel : ObservableObject
         if (!Busy)
         {
             UpdateText = update is null ? ""
-                : _host.Updater.Executable is null ? $"Core Launcher {update.Tag} is available on GitHub."
-                : $"Core Launcher {update.Tag} is available.";
+                : _host.Updater.Executable is null ? $"ExtremeNite {update.Tag} is available on GitHub."
+                : $"ExtremeNite {update.Tag} is available.";
         }
 
         if (update is not null && _announcedUpdate != update.Tag)
         {
             _announcedUpdate = update.Tag;
-            Toast($"Core Launcher {update.Tag} is available", "AccentBrush");
+            Toast($"ExtremeNite {update.Tag} is available", "AccentBrush");
         }
     }
 
@@ -1146,7 +1146,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         if (_host.GamesRunning &&
-            MessageBox.Show(Application.Current.MainWindow, "Updating restarts the launcher, which stops the game and the servers. Update now?", "Core Launcher",
+            MessageBox.Show(Application.Current.MainWindow, "Updating restarts the launcher, which stops the game and the servers. Update now?", "ExtremeNite",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
             return;

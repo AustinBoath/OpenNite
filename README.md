@@ -1,4 +1,6 @@
-# Core-Launcher
+# OpenNite
+
+OpenNite is a fork of Core Launcher. See the [OpenNite development setup](docs/opennite.md) for the pinned backend and gameserver sources. The documentation below describes the upstream launcher.
 
 **Core-Launcher** is one app for playing and hosting with [Core V2](https://github.com/PongooDev/CoreV2). It installs and starts [Core-Backend](https://github.com/PongooDev/Core-Backend), starts the game with Core's client and redirect DLLs, and hosts game servers for you, always keeping 2 server instances running so a free one is ready.
 

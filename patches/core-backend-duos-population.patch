@@ -1,0 +1,187 @@
+diff --git a/src/admin/panel.html b/src/admin/panel.html
+index 81d7dae..be42e16 100644
+--- a/src/admin/panel.html
++++ b/src/admin/panel.html
+@@ -5468,7 +5468,7 @@ Each starts active; quests the account already has are left as they are.`, {
+             class: "field num",
+             type: "number",
+             min: 0,
+-            max: 100,
++            max: ({ duo: 199, squad: 399 })[m.id] ?? 100,
+             style: "width:64px; flex:none;",
+             value: botModeCount(m.id) ?? "",
+             placeholder: String(form.bots.count ?? 0),
+@@ -5477,7 +5477,7 @@ Each starts active; quests the account already has are left as they are.`, {
+             oninput: (e) => {
+               const v = e.target.value.trim();
+               const n = parseInt(v, 10);
+-              form.bots.modeCounts[m.id] = v === "" || !Number.isFinite(n) ? null : Math.max(0, Math.min(100, n));
++              form.bots.modeCounts[m.id] = v === "" || !Number.isFinite(n) ? null : Math.max(0, Math.min(({ duo: 199, squad: 399 })[m.id] ?? 100, n));
+               updateBotModesChip();
+             }
+           })))
+@@ -5512,7 +5512,7 @@ Each starts active; quests the account already has are left as they are.`, {
+         el("summary", { style: "cursor:pointer;" },
+           el("span", { class: "muted font-semibold", style: "margin-right:8px;", text: "Game modes with bots" }),
+           botModesChip),
+-        el("div", { class: "sub", style: "margin-top:6px;", text: "Bots join only the matches of the modes ticked here, as Force player AIs and Fill players' teams with bots set them. Every mode is ticked until you untick it. The number next to a mode is its own bot count (0 – 100) for Force player AIs; leave it blank to use the Bot count above. Tick Fill to fill that mode's lobby with bots: once the players have joined, bots take every place left up to the mode's most players (100, or the mode's own, such as Team Terror's 64), in whole teams, and leave again as more players join; it doesn't need Force player AIs and wins over the counts. Level, health, shield, fight chance and team filling stay shared. A tournament event's own bots (Tournaments tab) aren't affected." }),
++        el("div", { class: "sub", style: "margin-top:6px;", text: "Bots join only the matches of the modes ticked here, as Force player AIs and Fill players' teams with bots set them. Every mode is ticked until you untick it. The number next to a mode is its own bot count for Force player AIs (0 – 100, or up to 199 in Duos and 399 in Squads); leave it blank to use the Bot count above. Tick Fill to fill that mode's lobby with bots: once the players have joined, bots take every place left up to the mode's most players (100, or the mode's own, such as Team Terror's 64), in whole teams, and leave again as more players join; it doesn't need Force player AIs and wins over the counts. Level, health, shield, fight chance and team filling stay shared. A tournament event's own bots (Tournaments tab) aren't affected." }),
+         el("div", { style: "display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px;" },
+           botModesSeasonSelect,
+           botModesSearch,
+diff --git a/src/admin/routes.js b/src/admin/routes.js
+index dcc49fd..bb45513 100644
+--- a/src/admin/routes.js
++++ b/src/admin/routes.js
+@@ -2457,7 +2457,7 @@ export function adminRoutes(context) {
+       },
+       // The player bots (CoreV2 #233), with the game modes they play in (#352: {<playlists' id>: boolean}, every one on
+       // unless turned off).
+-      // modeCounts: each mode's own bot count, {<id>: 0 to 100}; a mode left out plays with the shared count. fillLobby:
++      // modeCounts: each mode's own bot count, up to 100 (199 for Duos, 399 for Squads); a mode left out plays with the shared count. fillLobby:
+       // the modes whose lobbies bots fill to the match's size, {<id>: true}.
+       bots: { ...s.bots, modes: sanitizeBotModes(s.bots?.modes), modeCounts: sanitizeBotModeCounts(s.bots?.modeCounts),
+         fillLobby: sanitizeBotFillLobby(s.bots?.fillLobby), noCustomMatchBots: s.bots?.noCustomMatchBots !== false },
+diff --git a/src/matchmaking/botmodes.js b/src/matchmaking/botmodes.js
+index 8fc8394..161995f 100644
+--- a/src/matchmaking/botmodes.js
++++ b/src/matchmaking/botmodes.js
+@@ -27,10 +27,11 @@ export function sanitizeBotModes(input, current = null) {
+ }
+ 
+ // Each mode's own bot count (Core-Backend #352: "a different number of ais for each game mode"), in the settings'
+-// bots.modeCounts: {<mode id>: 0 to 100}. A mode without one plays with the shared count (bots.count), as every mode did
+-// before. Given: a whole number from 0 to 100 sets it, null or "" clears it, anything else keeps the current one. Only
++// Duos and Squads accept expanded population requests. Other modes accept up to 100 bots.
++// A mode without an override uses the shared count. Null or "" clears it and an invalid value keeps the current one. Only
+ // the count is per mode; the level, health, shield, fight chance and "Fill players' teams with bots" stay shared.
+ export const maxModeBots = 100;
++const expandedModeBotLimits = { duo: 199, squad: 399 };
+ export function sanitizeBotModeCounts(input, current = null) {
+   const given = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+   const counts = {};
+@@ -38,7 +39,7 @@ export function sanitizeBotModeCounts(input, current = null) {
+     const value = Object.hasOwn(given, id) ? given[id] : undefined;
+     const number = typeof value === "string" && value.trim() ? Number(value) : value;
+     if (value === null || value === "") continue;
+-    if (Number.isInteger(number) && number >= 0 && number <= maxModeBots) counts[id] = number;
++    if (Number.isInteger(number) && number >= 0 && number <= (expandedModeBotLimits[id] ?? maxModeBots)) counts[id] = number;
+     else if (Number.isInteger(current?.[id])) counts[id] = current[id];
+   }
+   return counts;
+@@ -108,7 +109,7 @@ export const botsInMode = (bots, mode) => mode === null || mode === undefined ||
+ // The bots a match of the mode plays with, in the settings' shape: in a mode that is off, Force player AIs and Fill
+ // players' teams with bots are off; in one that fills its lobby, Force player AIs with the most bots a match takes; in one
+ // with a count of its own, that count.
+-// Filling the lobby asks the gameserver for 100 bots and leaves the rest to its cap (CoreV2 CoreAthenaBotManager
++// Filling the lobby asks for at least 100 bots, or the larger configured mode count, and leaves the rest to its cap (CoreV2 CoreAthenaBotManager
+ // WantedBotCount), the one place that knows the match: bots = min(asked, MatchCapacity - connected players - bots on
+ // players' teams), MatchCapacity being the playlist's MaxPlayers (100; Team Terror's 64, Food Fight's 48, Playground's 4),
+ // in whole teams of the playlist's team size and never more teams than no player is on. It re-checks it every frame until
+@@ -120,8 +121,10 @@ export const botsInMode = (bots, mode) => mode === null || mode === undefined ||
+ export function botsForMode(bots, mode) {
+   if (!bots) return null;
+   if (!botsInMode(bots, mode)) return { ...bots, forcePlayerAIs: false, fillPlayerTeams: false };
+-  if (mode !== null && mode !== undefined && bots.fillLobby?.[mode] === true) return { ...bots, forcePlayerAIs: true, count: maxModeBots };
+   const own = mode === null || mode === undefined ? undefined : bots.modeCounts?.[mode];
++  if (mode !== null && mode !== undefined && bots.fillLobby?.[mode] === true) {
++    return { ...bots, forcePlayerAIs: true, count: Number.isInteger(own) ? Math.max(maxModeBots, own) : maxModeBots };
++  }
+   return Number.isInteger(own) ? { ...bots, count: own } : bots;
+ }
+ 
+diff --git a/src/settings/store.js b/src/settings/store.js
+index b91713e..0d8be15 100644
+--- a/src/settings/store.js
++++ b/src/settings/store.js
+@@ -824,7 +824,9 @@ function legacyRewards(source, current) {
+     : current;
+ }
+ 
+-export function createSettingsStore(dataDir) {
++const hasOpenNiteDefaults = fs.existsSync(new URL("../../opennite-defaults", import.meta.url));
++
++export function createSettingsStore(dataDir, expandedDefaults = hasOpenNiteDefaults) {
+   const file = dataDir && path.join(dataDir, "settings.json");
+   const settings = {
+     ...defaults,
+@@ -837,7 +839,14 @@ export function createSettingsStore(dataDir) {
+     arenaDivisionHype: [...defaultArenaDivisionHype],
+     arenaScoring: arenaScoringValue(defaultArenaScoring),
+     serverLimits: JSON.parse(JSON.stringify(defaults.serverLimits)),
+-    bots: { ...defaults.bots, modes: defaultBotModes(), modeCounts: {}, fillLobby: {}, noCustomMatchBots: true },
++    warmupSeconds: expandedDefaults ? 450 : defaults.warmupSeconds,
++    bots: {
++      ...defaults.bots,
++      forcePlayerAIs: expandedDefaults,
++      fillPlayerTeams: expandedDefaults,
++      modes: defaultBotModes(),
++      modeCounts: expandedDefaults ? { duo: 199, squad: 399 } : {},
++    },
+     creators: []
+   };
+ 
+diff --git a/tests/bot-modes.test.js b/tests/bot-modes.test.js
+index c1e6782..5ebfff8 100644
+--- a/tests/bot-modes.test.js
++++ b/tests/bot-modes.test.js
+@@ -120,7 +120,7 @@ test("the warmup answer has no bots in a mode the panel has them off in, by the
+ 
+ // The follow-up: each mode's own bot count (bots.modeCounts), blank for the shared count.
+ test("each mode's own bot count: set, kept, cleared and checked (#352)", () => {
+-  assert.deepEqual(sanitizeBotModeCounts({ solo: 20, duo: "35", squad: 101, nope: 5, fiftyFifty: -1 }, { squad: 40 }), { solo: 20, duo: 35, squad: 40 });
++  assert.deepEqual(sanitizeBotModeCounts({ solo: 20, duo: "35", squad: 400, nope: 5, fiftyFifty: -1 }, { squad: 40 }), { solo: 20, duo: 35, squad: 40 });
+   // A partial update keeps the others; null or "" clears one.
+   assert.deepEqual(sanitizeBotModeCounts({ duo: null, squad: "" }, { solo: 20, duo: 35, squad: 40 }), { solo: 20 });
+   assert.deepEqual(sanitizeBotModeCounts(undefined, { solo: 0 }), { solo: 0 });
+@@ -139,16 +139,18 @@ test("the panel's per-mode bot counts and the warmup answer's count (#352)", asy
+   const backend = await startBackend();
+   try {
+     assert.deepEqual((await overview(backend)).bots.modeCounts, {});
+-    let res = await mmConfig(backend, { bots: { forcePlayerAIs: true, count: 30, modeCounts: { solo: 12, squad: 0, duo: 200 } } });
+-    assert.deepEqual(res.body.bots.modeCounts, { solo: 12, squad: 0 });
++    let res = await mmConfig(backend, { bots: { forcePlayerAIs: true, count: 30, modeCounts: { duo: 199, squad: 399, solo: 200 } } });
++    assert.deepEqual(res.body.bots.modeCounts, { duo: 199, squad: 399 });
+     res = await mmConfig(backend, { bots: { modeCounts: { squad: null, fiftyFifty: 60 } } });
+-    assert.deepEqual(res.body.bots.modeCounts, { solo: 12, fiftyFifty: 60 });
++    assert.deepEqual(res.body.bots.modeCounts, { duo: 199, fiftyFifty: 60 });
+     assert.deepEqual((await overview(backend)).bots.modeCounts, res.body.bots.modeCounts);
+ 
+     const token = await dedicatedServerToken(backend.port);
+     const ask = async (body) => (await post(backend.port, "/fortnite/api/game/v2/matchmakingservice/warmup", token, { phase: "Setup", accountIds: [], ...body })).body;
+-    assert.equal((await ask({ playlistId: 2 })).bots.count, 12);
+-    assert.equal((await ask({ playlistId: 10 })).bots.count, 30);
++    assert.equal((await ask({ playlistId: 2 })).bots.count, 30);
++    assert.equal((await ask({ playlistId: 10 })).bots.count, 199);
++    await mmConfig(backend, { bots: { modeCounts: { squad: 399 } } });
++    assert.equal((await ask({ playlistId: 9 })).bots.count, 399);
+     // A server that reports no playlist gets the shared count, as before.
+     assert.equal((await ask({})).bots.count, 30);
+     // A mode's count of 0 is no bots on teams of their own there.
+@@ -203,6 +205,9 @@ test("the panel's lobby filling and the warmup answer: 100 bots asked for in a m
+     assert.deepEqual((await overview(backend)).bots.fillLobby, res.body.bots.fillLobby);
+     const squad = (await ask({ playlistId: 9 })).bots;
+     assert.deepEqual([squad.count, squad.teams], [100, true]);
++    await mmConfig(backend, { bots: { fillLobby: { duo: true }, modeCounts: { duo: 199 } } });
++    assert.equal((await ask({ playlistId: 10 })).bots.count, 199);
++    await mmConfig(backend, { bots: { fillLobby: { duo: false } } });
+     // Solo doesn't fill: only its team filling, which solo has no room for.
+     assert.equal((await ask({ playlistId: 2 })).bots.count, 0);
+     // Unticked, and the bot count and switches left as they were.
+@@ -377,3 +382,16 @@ test("a placed 6.20 Playground match gets no bots with Playground v2 off, though
+     backend.close();
+   }
+ });
++
++test("experimental Duos requests accept 199 bots without increasing other mode limits", () => {
++  assert.deepEqual(sanitizeBotModeCounts({ duo: "199", solo: 199 }), { duo: 199 });
++  assert.deepEqual(sanitizeBotModeCounts({ duo: 200 }, { duo: 199 }), { duo: 199 });
++});
++
++test("new OpenNite installs default to expanded Duos and Squads", () => {
++  const settings = createSettingsStore(undefined, true).get();
++  assert.deepEqual(settings.bots.modeCounts, { duo: 199, squad: 399 });
++  assert.equal(settings.bots.forcePlayerAIs, true);
++  assert.equal(settings.bots.fillPlayerTeams, true);
++  assert.equal(settings.warmupSeconds, 450);
++});

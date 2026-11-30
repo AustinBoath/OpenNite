@@ -1,0 +1,6 @@
+[submodule "upstream/Core-Backend"]
+	path = upstream/Core-Backend
+	url = https://github.com/PongooDev/Core-Backend.git
+[submodule "upstream/CoreV2"]
+	path = upstream/CoreV2
+	url = https://github.com/PongooDev/CoreV2.git

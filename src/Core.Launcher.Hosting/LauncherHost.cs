@@ -60,6 +60,7 @@ public sealed class LauncherHost : IAsyncDisposable
         try
         {
             Settings = _store.Load();
+            ReconnectBundledComponents();
         }
         catch (Exception exception) when (exception is IOException or JsonException)
         {
@@ -86,6 +87,47 @@ public sealed class LauncherHost : IAsyncDisposable
         ServerAssets.Checked += Servers.Tick;
         ServerAssets.ProgressChanged += OnChanged;
         _decryptor.Changed += OnChanged;
+    }
+
+    private void ReconnectBundledComponents()
+    {
+        var bundledBackend = Path.Combine(AppContext.BaseDirectory, "backend");
+        var bundledNode = Path.Combine(bundledBackend, "node.exe");
+        var backend = Settings.Backend;
+        var changed = false;
+        var usesBundledData = string.Equals(backend.DataFolder, Paths.BackendData, StringComparison.OrdinalIgnoreCase);
+        if (usesBundledData && backend.Source == BackendSource.Folder &&
+            backend.Folder.Length > 0 &&
+            string.Equals(backend.Node, Path.Combine(backend.Folder, "node.exe"), StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(bundledBackend, "src", "main.js")) && File.Exists(bundledNode) &&
+            !string.Equals(backend.Folder, bundledBackend, StringComparison.OrdinalIgnoreCase))
+        {
+            backend.Folder = bundledBackend;
+            backend.Node = bundledNode;
+            changed = true;
+        }
+
+        var bundledCore = Path.Combine(AppContext.BaseDirectory, "core");
+        var dlls = Settings.Dlls;
+        if (usesBundledData && dlls.Source == DllSource.Local &&
+            string.Equals(Path.GetFileName(dlls.LocalFolder), "core", StringComparison.OrdinalIgnoreCase) &&
+            File.Exists(Path.Combine(bundledCore, "Core.dll")) &&
+            !string.Equals(dlls.LocalFolder, bundledCore, StringComparison.OrdinalIgnoreCase))
+        {
+            dlls.LocalFolder = bundledCore;
+            changed = true;
+        }
+        if (changed)
+        {
+            try
+            {
+                _store.Save(Settings);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Log.Write($"Couldn't save the updated component paths: {exception.Message}");
+            }
+        }
     }
 
     public LauncherPaths Paths { get; }
